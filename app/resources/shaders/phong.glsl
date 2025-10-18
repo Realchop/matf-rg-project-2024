@@ -63,8 +63,5 @@ void main() {
     float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
     vec3 specular =  material.specular * spec * light.specular;
 
-    FragColor = max(
-    vec4((ambient + diffuse + specular) * texture(texture_diffuse1, TexCoords).rgb, 1.0),
-    vec4(texture(texture_emissive1, TexCoords).rgb, 1.0)
-    );
+    FragColor = vec4((ambient + diffuse + specular) * texture(texture_diffuse1, TexCoords).rgb, 1.0);
 }
