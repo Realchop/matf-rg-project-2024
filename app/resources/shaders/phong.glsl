@@ -60,7 +60,7 @@ void main() {
 
     vec3 viewDir = normalize(viewPos - FragPos);
     vec3 reflectDir = reflect(-lightDir, norm);
-    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), min(1, material.shininess));
     vec3 specular =  material.specular * spec * light.specular;
 
     FragColor = vec4((ambient + diffuse + specular) * texture(texture_diffuse1, TexCoords).rgb, 1.0);
