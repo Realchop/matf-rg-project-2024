@@ -16,4 +16,18 @@ void Model::destroy() {
         mesh.destroy();
     }
 }
+
+void Model::draw_instanced(const Shader* shader) {
+    shader->use();
+    for (auto &mesh: m_meshes) {
+        mesh.draw_instanced(shader);
+    }
+}
+
+void Model::make_instanced(glm::vec3 offsets[], int count) {
+    for (auto &mesh: m_meshes) {
+        mesh.make_instanced(offsets, count);
+    }
+}
+
 }
