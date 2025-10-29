@@ -1,0 +1,102 @@
+//#shader vertex
+#version 330 core
+
+layout (location = 0) in vec3 aPos;
+layout (location = 1) in vec3 aNormal;
+layout (location = 2) in vec2 aTexCoords;
+
+out vec2 TexCoords;
+out vec3 Normal;
+out vec3 FragPos;
+
+uniform mat4 model;
+uniform mat4 view;
+uniform mat4 projection;
+
+void main()
+{
+    FragPos = vec3(model * vec4(aPos, 1.0));
+    Normal = mat3(transpose(inverse(model))) * aNormal;;
+    TexCoords = aTexCoords;
+    gl_Position = projection * view * vec4(FragPos, 1.0);
+}
+
+//#shader fragment
+#version 330 core
+out vec4 FragColor;
+
+in vec2 TexCoords;
+in vec3 Normal;
+in vec3 FragPos;
+
+uniform sampler2D texture_diffuse1;
+uniform sampler2D texture_emissive1;
+uniform vec3 viewPos;
+uniform bool invertNormals;
+
+struct Material {
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+    float shininess;
+    int illum;
+    bool hasDiffuseMap;
+    bool hasEmissiveMap;
+};
+uniform Material material;
+
+struct Light {
+    vec3 position;
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+};
+uniform Light light;
+
+uniform float gamma;
+uniform float exposure;
+
+void main()
+{
+    vec4 texColor = texture(texture_diffuse1, TexCoords).rgba;
+    vec3 color;
+    if (material.hasDiffuseMap)
+        color = texColor.rgb;
+    else
+        color = material.diffuse;
+
+    // color correction due to hdr usage
+    color = vec3(1.0) - exp(-color * exposure);
+    color = pow(color, vec3(1.0 / gamma));
+
+    // ambient
+    vec3 ambient = material.ambient * color * light.ambient;
+
+    // diffuse
+    vec3 lightDir = normalize(light.position - FragPos);
+    vec3 normal = normalize(Normal);
+    if(invertNormals)
+        normal = -normal;
+    float diff = max(dot(lightDir, normal), 0.0);
+    vec3 diffuse = diff * color * light.diffuse;
+
+    // specular
+    vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+    vec3 halfwayDir = normalize(lightDir + viewDir);
+    float spec = pow(max(dot(normal, halfwayDir), 0.0), material.shininess);
+    vec3 specular = material.specular * spec * light.specular;
+
+    vec3 final = ambient;
+
+    if (material.illum > 0)
+        final += diffuse;
+
+    if (material.illum > 2)
+        final += specular;
+
+    FragColor = vec4(final, texColor.a);
+
+    if (material.hasEmissiveMap)
+        FragColor += texture(texture_emissive1, TexCoords).rgba;
+}
