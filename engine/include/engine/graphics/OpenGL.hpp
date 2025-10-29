@@ -119,6 +119,10 @@ public:
     */
     static uint32_t load_skybox_textures(const std::filesystem::path &path, bool flip_uvs = false);
 
+    static void enable_blending();
+
+    static void disable_blending();
+
     /**
     * @brief Enables depth testing.
     */

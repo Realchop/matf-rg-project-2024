@@ -170,6 +170,15 @@ uint32_t OpenGL::load_skybox_textures(const std::filesystem::path &path, bool fl
     return texture_id;
 }
 
+void OpenGL::enable_blending() {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void OpenGL::disable_blending() {
+    glDisable(GL_BLEND);
+}
+
 void OpenGL::enable_depth_testing() {
     CHECKED_GL_CALL(glEnable, GL_DEPTH_TEST);
 }
