@@ -6,8 +6,11 @@
 
 namespace engine::resources {
 
-Mesh::Mesh(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices,
-           std::vector<Texture *> textures) {
+Mesh::Mesh(const std::vector<Vertex> &vertices,
+           const std::vector<uint32_t> &indices,
+           const aiMaterial *material,
+           std::vector<Texture *> textures)
+    : m_material(material) {
     // NOLINTBEGIN
     static_assert(std::is_trivial_v<Vertex>);
     uint32_t VAO, VBO, EBO;
@@ -48,6 +51,16 @@ void Mesh::draw(const Shader *shader) {
     std::unordered_map<std::string_view, uint32_t> counts;
     std::string uniform_name;
     uniform_name.reserve(32);
+
+    shader->set_vec3("material.ambient", m_material.ambient);
+    shader->set_vec3("material.diffuse", m_material.diffuse);
+    shader->set_vec3("material.specular",m_material.specular);
+    shader->set_vec3("material.emissive",m_material.emissive);
+    shader->set_float("material.shininess", m_material.shiny);
+    shader->set_int("material.illum", m_material.illum);
+    shader->set_bool("material.hasDiffuseMap", m_material.diffuse_texture.has_value());
+    shader->set_bool("material.hasEmissiveMap", m_material.emissive_texture.has_value());
+
     for (int i = 0; i < m_textures.size(); i++) {
         glActiveTexture(GL_TEXTURE0 + i);
         const auto &texture_type = Texture::uniform_name_convention(m_textures[i]->type());
