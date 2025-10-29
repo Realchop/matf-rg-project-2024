@@ -30,6 +30,10 @@ public:
     */
     void destroy();
 
+    void draw_instanced(const Shader* shader);
+
+    void make_instanced(glm::vec3 offsets[], int count);
+
     /**
     * @brief Returns the meshes in the model.
     * @returns The meshes in the model.
