@@ -51,7 +51,7 @@ uint32_t OpenGL::generate_texture(const std::filesystem::path &path, bool flip_u
     switch (number_of_channels) {
         case 1: return {GL_RED, GL_RED};
         case 3: return {GL_RGB16F, GL_RGB};
-        case 4: return {GL_RGBA16F, GL_RGB};
+        case 4: return {GL_RGBA16F, GL_RGBA};
         default: RG_SHOULD_NOT_REACH_HERE("Unknown channels {}", number_of_channels);
     }
 }
