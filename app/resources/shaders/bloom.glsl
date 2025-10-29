@@ -26,12 +26,11 @@ uniform float gamma;
 void main()
 {
     vec3 hdrColor = texture(scene, TexCoords).rgb;
-    float opacity = texture(scene, TexCoords).a;
     vec3 bloomColor = texture(bloom, TexCoords).rgb;
 
     hdrColor += bloomColor;
 
     vec3 result = vec3(1.0) - exp(-hdrColor * exposure);
     result = pow(result, vec3(1.0 / gamma));
-    FragColor = vec4(result, opacity);
+    FragColor = vec4(result, 1.0);
 }

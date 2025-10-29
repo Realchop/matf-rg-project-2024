@@ -22,9 +22,6 @@ m_gamma(gamma) {
     init();
 }
 
-Bloom::~Bloom() {
-}
-
 void Bloom::init() {
     CHECKED_GL_CALL(glGenFramebuffers, 1, &m_fbo);
     CHECKED_GL_CALL(glBindFramebuffer, GL_FRAMEBUFFER, m_fbo);
@@ -48,6 +45,13 @@ void Bloom::init() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_scene_bloomers, 0);
     CHECKED_GL_CALL(glBindTexture, GL_TEXTURE_2D, 0);
+
+    glGenRenderbuffers(1, &m_rbo);
+    glBindRenderbuffer(GL_RENDERBUFFER, m_rbo);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, m_width, m_height);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_rbo);
+
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -92,10 +96,11 @@ void Bloom::before_draw() {
     CHECKED_GL_CALL(glBindFramebuffer, GL_FRAMEBUFFER, m_fbo);
     unsigned int attachments[2] = { GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1 };
     CHECKED_GL_CALL(glDrawBuffers, 2, attachments);
+    CHECKED_GL_CALL(glClear, GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 
 void Bloom::after_draw() {
-    // Gausov blur preko ping ponga
+    glDisable(GL_DEPTH_TEST);
     bool horizontal = true;
     bool first = true;
     int passes = 10;
@@ -121,9 +126,9 @@ void Bloom::after_draw() {
         if (first) first = false;
     }
 
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     m_bloom_shader->use();
     m_bloom_shader->set_float("exposure", m_exposure);
     m_bloom_shader->set_float("gamma", m_gamma);
@@ -137,11 +142,42 @@ void Bloom::after_draw() {
         glBindTexture(GL_TEXTURE_2D, m_ping_pong_texture_2);
 
     render_quad();
+    glEnable(GL_DEPTH_TEST);
+}
+
+void Bloom::terminate() {
+    if (m_fbo)
+        CHECKED_GL_CALL(glDeleteFramebuffers, 1, &m_fbo);
+
+    if (m_scene_texture)
+        CHECKED_GL_CALL(glDeleteTextures, 1, &m_scene_texture);
+
+    if (m_scene_bloomers)
+        CHECKED_GL_CALL(glDeleteTextures, 1, &m_scene_bloomers);
+
+    if (m_ping_pong_texture_1)
+        CHECKED_GL_CALL(glDeleteTextures, 1, &m_ping_pong_texture_1);
+
+    if (m_ping_pong_texture_2)
+        CHECKED_GL_CALL(glDeleteTextures, 1, &m_ping_pong_texture_2);
+
+    if (m_ping_pong_buffer_1)
+        CHECKED_GL_CALL(glDeleteBuffers, 1, &m_ping_pong_buffer_1);
+
+    if (m_ping_pong_buffer_2)
+        CHECKED_GL_CALL(glDeleteBuffers, 1, &m_ping_pong_buffer_2);
+
+    if (m_rbo)
+        CHECKED_GL_CALL(glDeleteRenderbuffers, 1, &m_rbo);
+
+    if (m_quad_vao)
+        CHECKED_GL_CALL(glDeleteVertexArrays, 1, &m_quad_vao);
+
+    if (m_quad_vbo)
+        CHECKED_GL_CALL(glDeleteBuffers, 1, &m_quad_vbo);
 }
 
 void Bloom::render_quad() {
-    glDisable(GL_DEPTH_TEST);
-
     if (m_quad_vao == 0)
     {
         float quadVertices[] = {
@@ -165,8 +201,6 @@ void Bloom::render_quad() {
     glBindVertexArray(m_quad_vao);
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
     glBindVertexArray(0);
-
-    glEnable(GL_DEPTH_TEST);
 }
 
 }

@@ -12,12 +12,12 @@ public:
         engine::resources::Shader *bloom_shader,
         float exposure,
         float gamma);
-    ~Bloom();
 
     void init();
     void resize(unsigned int width, unsigned int height);
     void before_draw();
     void after_draw();
+    void terminate();
 
 private:
     float m_exposure;
@@ -34,6 +34,8 @@ private:
     unsigned int m_ping_pong_buffer_2{0};
     unsigned int m_ping_pong_texture_1{0};
     unsigned int m_ping_pong_texture_2{0};
+
+    unsigned int m_rbo{0};
 
     unsigned int m_quad_vbo{0};
     unsigned int m_quad_vao{0};
