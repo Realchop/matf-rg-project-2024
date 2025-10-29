@@ -85,7 +85,7 @@ public:
     * @param number_of_channels that the texture has.
     * @returns GL_RED, GL_RGB, GL_RGBA for the number_of_channels=[1,3,4] respectively.
     */
-    static int32_t texture_format(int32_t number_of_channels);
+    static std::pair<int32_t, int32_t> texture_format(int32_t number_of_channels);
 
     /**
     * @brief Initializes the cube Vertex Array Object used for skybox drawing. Caches the vao result.

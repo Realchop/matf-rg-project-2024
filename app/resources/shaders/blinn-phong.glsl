@@ -53,6 +53,9 @@ struct Light {
 };
 uniform Light light;
 
+uniform float gamma;
+uniform float exposure;
+
 void main()
 {
     vec4 texColor = texture(texture_diffuse1, TexCoords).rgba;
@@ -61,6 +64,10 @@ void main()
         color = texColor.rgb;
     else
         color = material.diffuse;
+
+    // color correction due to hdr usage
+    color = vec3(1.0) - exp(-color * exposure);
+    color = pow(color, vec3(1.0 / gamma));
 
     // ambient
     vec3 ambient = material.ambient * color * light.ambient;
