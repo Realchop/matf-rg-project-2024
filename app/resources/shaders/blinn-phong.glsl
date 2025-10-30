@@ -159,7 +159,7 @@ void main()
         final += calc_point_light(color, i);
     }
 
-//    final += calc_directional_light(color);
+    final += calc_directional_light(color);
 
     FragColor = vec4(final, texColor.a);
 
