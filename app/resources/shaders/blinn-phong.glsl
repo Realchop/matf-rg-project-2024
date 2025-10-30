@@ -52,16 +52,93 @@ struct Material {
 };
 uniform Material material;
 
-struct Light {
+struct PointLight {
     vec3 position;
     vec3 ambient;
     vec3 diffuse;
     vec3 specular;
+
+    float constant;
+    float linear;
+    float quadratic;
 };
-uniform Light light;
+uniform PointLight point_light[5];
+uniform int point_light_count;
+
+struct DirectionalLight {
+    vec3 direction;
+    vec3 ambient;
+    vec3 diffuse;
+    vec3 specular;
+};
+uniform DirectionalLight dl;
 
 uniform float gamma;
 uniform float exposure;
+
+vec3 calc_point_light(vec3 color, int index)
+{
+    PointLight pl = point_light[index];
+    // ambient
+    vec3 ambient = material.ambient * color * pl.ambient;
+
+    // diffuse
+    vec3 lightDir = normalize(pl.position - FragPos);
+    vec3 normal = normalize(Normal);
+    if(invertNormals)
+        normal = -normal;
+    float diff = max(dot(lightDir, normal), 0.0);
+    vec3 diffuse = diff * color * pl.diffuse;
+
+    // specular
+    vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+    vec3 halfwayDir = normalize(lightDir + viewDir);
+    float spec = pow(max(dot(viewDir, halfwayDir), 0.0), material.shininess);
+    vec3 specular = material.specular * spec * pl.specular;
+
+    float distance = length(pl.position - FragPos);
+    float attenuation = 1.0 / (pl.constant + pl.linear * distance + pl.quadratic * (distance * distance));
+
+    vec3 final = ambient;
+
+    if (material.illum > 0)
+        final += diffuse;
+
+    if (material.illum > 2)
+        final += specular;
+
+    return final * attenuation;
+}
+
+vec3 calc_directional_light(vec3 color)
+{
+    // ambient
+    vec3 ambient = material.ambient * color * dl.ambient;
+
+    // diffuse
+    vec3 lightDir = normalize(-dl.direction);
+    vec3 normal = normalize(Normal);
+    float diff = max(dot(lightDir, normal), 0.0);
+    vec3 diffuse = material.diffuse * color * dl.diffuse;
+
+    // specular
+    vec3 viewDir = normalize(viewPos - FragPos);
+    vec3 reflectDir = reflect(-lightDir, normal);
+    vec3 halfwayDir = normalize(lightDir + viewDir);
+    float spec = pow(max(dot(viewDir, reflectDir), 0.0), material.shininess);
+    vec3 specular = material.specular * spec * dl.specular;
+
+    vec3 final = ambient;
+
+    if (material.illum > 0)
+        final += diffuse;
+
+    if (material.illum > 2)
+        final += specular;
+
+    return final;
+}
 
 void main()
 {
@@ -76,31 +153,13 @@ void main()
     color = vec3(1.0) - exp(-color * exposure);
     color = pow(color, vec3(1.0 / gamma));
 
-    // ambient
-    vec3 ambient = material.ambient * color * light.ambient;
+    vec3 final = vec3(0, 0, 0);
+    for(int i=0; i<point_light_count; ++i)
+    {
+        final += calc_point_light(color, i);
+    }
 
-    // diffuse
-    vec3 lightDir = normalize(light.position - FragPos);
-    vec3 normal = normalize(Normal);
-    if(invertNormals)
-        normal = -normal;
-    float diff = max(dot(lightDir, normal), 0.0);
-    vec3 diffuse = diff * color * light.diffuse;
-
-    // specular
-    vec3 viewDir = normalize(viewPos - FragPos);
-    vec3 reflectDir = reflect(-lightDir, normal);
-    vec3 halfwayDir = normalize(lightDir + viewDir);
-    float spec = pow(max(dot(normal, halfwayDir), 0.0), material.shininess);
-    vec3 specular = material.specular * spec * light.specular;
-
-    vec3 final = ambient;
-
-    if (material.illum > 0)
-        final += diffuse;
-
-    if (material.illum > 2)
-        final += specular;
+//    final += calc_directional_light(color);
 
     FragColor = vec4(final, texColor.a);
 

@@ -34,7 +34,6 @@ void Bloom::init() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
-    CHECKED_GL_CALL(glBindTexture, GL_TEXTURE_2D, 0);
 
     CHECKED_GL_CALL(glGenTextures, 1, &m_scene_bloomers);
     CHECKED_GL_CALL(glBindTexture, GL_TEXTURE_2D, m_scene_bloomers);
@@ -44,14 +43,11 @@ void Bloom::init() {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, m_scene_bloomers, 0);
-    CHECKED_GL_CALL(glBindTexture, GL_TEXTURE_2D, 0);
 
     glGenRenderbuffers(1, &m_rbo);
     glBindRenderbuffer(GL_RENDERBUFFER, m_rbo);
     glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, m_width, m_height);
     glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, m_rbo);
-
-    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_scene_texture, 0);
 
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
@@ -107,31 +103,35 @@ void Bloom::after_draw() {
     int resin = 0;
 
     m_gaussian_shader->use();
+    m_gaussian_shader->set_int("image", 0);
     for (int i=0; i<passes; ++i) {
         if (i % 2 == 0) {
             glBindFramebuffer(GL_FRAMEBUFFER, m_ping_pong_buffer_1);
             m_gaussian_shader->set_bool("horizontal", horizontal);
-            glBindTexture(GL_TEXTURE_2D, first ? m_scene_bloomers : m_ping_pong_buffer_2);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, first ? m_scene_bloomers : m_ping_pong_texture_2);
             render_quad();
-            resin = 2;
+            resin = 1;
         }
         else {
             glBindFramebuffer(GL_FRAMEBUFFER, m_ping_pong_buffer_2);
             m_gaussian_shader->set_bool("horizontal", horizontal);
-            glBindTexture(GL_TEXTURE_2D, first ? m_scene_bloomers : m_ping_pong_buffer_1);
+            glActiveTexture(GL_TEXTURE0);
+            glBindTexture(GL_TEXTURE_2D, first ? m_scene_bloomers : m_ping_pong_texture_1);
             render_quad();
-            resin = 1;
+            resin = 2;
         }
         horizontal = !horizontal;
         if (first) first = false;
     }
 
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
     m_bloom_shader->use();
     m_bloom_shader->set_float("exposure", m_exposure);
     m_bloom_shader->set_float("gamma", m_gamma);
+    m_bloom_shader->set_int("scene", 0);
+    m_bloom_shader->set_int("bloom", 1);
 
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, m_scene_texture);
@@ -143,6 +143,32 @@ void Bloom::after_draw() {
 
     render_quad();
     glEnable(GL_DEPTH_TEST);
+}
+
+void Bloom::render_quad() {
+    if (m_quad_vao == 0)
+    {
+        float quadVertices[] = {
+            -1.0f,  1.0f, 0.0f, 0.0f, 1.0f,
+            -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,
+             1.0f,  1.0f, 0.0f, 1.0f, 1.0f,
+             1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
+        };
+
+        glGenVertexArrays(1, &m_quad_vao);
+        glGenBuffers(1, &m_quad_vbo);
+        glBindVertexArray(m_quad_vao);
+        glBindBuffer(GL_ARRAY_BUFFER, m_quad_vbo);
+        glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
+        glEnableVertexAttribArray(0);
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
+        glEnableVertexAttribArray(1);
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
+    }
+
+    glBindVertexArray(m_quad_vao);
+    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    glBindVertexArray(0);
 }
 
 void Bloom::terminate() {
@@ -175,32 +201,6 @@ void Bloom::terminate() {
 
     if (m_quad_vbo)
         CHECKED_GL_CALL(glDeleteBuffers, 1, &m_quad_vbo);
-}
-
-void Bloom::render_quad() {
-    if (m_quad_vao == 0)
-    {
-        float quadVertices[] = {
-            -1.0f,  1.0f, 0.0f, 0.0f, 1.0f,
-            -1.0f, -1.0f, 0.0f, 0.0f, 0.0f,
-             1.0f,  1.0f, 0.0f, 1.0f, 1.0f,
-             1.0f, -1.0f, 0.0f, 1.0f, 0.0f,
-        };
-
-        glGenVertexArrays(1, &m_quad_vao);
-        glGenBuffers(1, &m_quad_vbo);
-        glBindVertexArray(m_quad_vao);
-        glBindBuffer(GL_ARRAY_BUFFER, m_quad_vbo);
-        glBufferData(GL_ARRAY_BUFFER, sizeof(quadVertices), &quadVertices, GL_STATIC_DRAW);
-        glEnableVertexAttribArray(0);
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)0);
-        glEnableVertexAttribArray(1);
-        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(3 * sizeof(float)));
-    }
-
-    glBindVertexArray(m_quad_vao);
-    glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
-    glBindVertexArray(0);
 }
 
 }

@@ -30,7 +30,8 @@ void main()
 
     hdrColor += bloomColor;
 
-    vec3 result = vec3(1.0) - exp(-hdrColor * exposure);
-    result = pow(result, vec3(1.0 / gamma));
-    FragColor = vec4(result, 1.0);
+//    vec3 result = vec3(1.0) - exp(-hdrColor * exposure);
+//    result = pow(result, vec3(1.0 / gamma));
+//    FragColor = vec4(result, 1.0);
+    FragColor = vec4(hdrColor, 1);
 }
