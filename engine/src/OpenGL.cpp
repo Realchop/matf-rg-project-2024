@@ -30,10 +30,10 @@ uint32_t OpenGL::generate_texture(const std::filesystem::path &path, bool flip_u
         stbi_image_free(data);
     };
     if (data) {
-        int32_t format = texture_format(nr_components);
+        std::pair<int32_t, int32_t> formats = texture_format(nr_components);
 
         CHECKED_GL_CALL(glBindTexture, GL_TEXTURE_2D, texture_id);
-        CHECKED_GL_CALL(glTexImage2D, GL_TEXTURE_2D, 0, format, width, height, 0, format, GL_UNSIGNED_BYTE, data);
+        CHECKED_GL_CALL(glTexImage2D, GL_TEXTURE_2D, 0, formats.first, width, height, 0, formats.second, GL_UNSIGNED_BYTE, data);
         CHECKED_GL_CALL(glGenerateMipmap, GL_TEXTURE_2D);
 
         CHECKED_GL_CALL(glTexParameteri, GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -47,11 +47,11 @@ uint32_t OpenGL::generate_texture(const std::filesystem::path &path, bool flip_u
     return texture_id;
 }
 
-int32_t OpenGL::texture_format(int32_t number_of_channels) {
+ std::pair<int32_t, int32_t> OpenGL::texture_format(int32_t number_of_channels) {
     switch (number_of_channels) {
-        case 1: return GL_RED;
-        case 3: return GL_RGB;
-        case 4: return GL_RGBA;
+        case 1: return {GL_RED, GL_RED};
+        case 3: return {GL_RGB16F, GL_RGB};
+        case 4: return {GL_RGBA16F, GL_RGBA};
         default: RG_SHOULD_NOT_REACH_HERE("Unknown channels {}", number_of_channels);
     }
 }
@@ -152,7 +152,7 @@ uint32_t OpenGL::load_skybox_textures(const std::filesystem::path &path, bool fl
             uint32_t i = face_index(file.path()
                                         .stem()
                                         .c_str());
-            int32_t format = texture_format(nr_channels);
+            int32_t format = texture_format(nr_channels).second;
             CHECKED_GL_CALL(glTexImage2D, GL_TEXTURE_CUBE_MAP_POSITIVE_X + i, 0, format, width, height, 0, format,
                             GL_UNSIGNED_BYTE,
                             data);
@@ -168,6 +168,15 @@ uint32_t OpenGL::load_skybox_textures(const std::filesystem::path &path, bool fl
     CHECKED_GL_CALL(glTexParameteri, GL_TEXTURE_CUBE_MAP, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE);
 
     return texture_id;
+}
+
+void OpenGL::enable_blending() {
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
+
+void OpenGL::disable_blending() {
+    glDisable(GL_BLEND);
 }
 
 void OpenGL::enable_depth_testing() {

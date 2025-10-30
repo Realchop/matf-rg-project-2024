@@ -1,14 +1,15 @@
-#include <unordered_set>
-#include <utility>
 #include <assimp/Importer.hpp>
 #include <assimp/postprocess.h>
 #include <assimp/scene.h>
 #include <engine/graphics/OpenGL.hpp>
+#include <engine/resources/Material.hpp>
 #include <engine/resources/ResourcesController.hpp>
 #include <engine/resources/ShaderCompiler.hpp>
 #include <engine/util/Configuration.hpp>
 #include <engine/util/Errors.hpp>
 #include <spdlog/spdlog.h>
+#include <unordered_set>
+#include <utility>
 
 namespace engine::resources {
 
@@ -71,6 +72,27 @@ void ResourcesController::load_skyboxes() {
     }
 }
 
+void ResourcesController::download_resource(const std::string &url, const std::filesystem::path &destination, bool zipped_directory) {
+    spdlog::info("Downloading resource from {}", url);
+
+    std::filesystem::create_directories(destination.parent_path());
+    std::filesystem::path zip_path = "/tmp/" / destination.stem().replace_extension(".zip");
+    // Originalno sam radio sa libcurl ali je konzistento failovao da skine
+    // meta informacije o arhivi ili nesto tako dok sa naizgled ekvivalentnim
+    // opcijama radi iz komandne linije tako da...
+    std::string download_command = "curl -Lo \'" + zip_path.string() + "\' " + url;
+    int status = std::system(download_command.c_str());
+    RG_GUARANTEE(status == 0, "Failed downloading {}.\nHint: Do you have curl?", url);
+
+    std::filesystem::path unzip_destination = destination.parent_path();
+    if (zipped_directory) {
+        unzip_destination = unzip_destination.parent_path();
+    }
+    std::string unzip_command = "unzip -d \'" + unzip_destination.string() + "\' \'" + zip_path.string() + "\'";
+    status = std::system(unzip_command.c_str());
+    RG_GUARANTEE(status == 0, "Failed extracting directory at {}.\n Hint: Do you have unzip?", zip_path.string());
+}
+
 /**
  * @class AssimpSceneProcessor
  * @brief Processes the meshes in an Assimp scene.
@@ -127,6 +149,17 @@ Model *ResourcesController::model(
         }
 
         spdlog::info("load_model(name={}, path={})", name, model_path.string());
+        if (!std::filesystem::exists(model_path)) {
+            const auto url = config["resources"]["models"][name].value<std::string>("download", "none");
+            if (url != "none") {
+                bool zipped_directory = config["resources"]["models"][name].value<bool>("zipped_directory", false);
+                download_resource(url, model_path, zipped_directory);
+            } else {
+                throw util::EngineError(util::EngineError::Type::AssetLoadingError,
+                                        std::format("No model: {} found on path {}.",
+                                                    model_path.string(), name));
+            }
+        }
         const aiScene *scene =
                 importer.ReadFile(model_path, flags);
 
@@ -248,7 +281,7 @@ void AssimpSceneProcessor::process_mesh(aiMesh *mesh) {
 
     auto material = m_scene->mMaterials[mesh->mMaterialIndex];
     std::vector<Texture *> textures = process_materials(material);
-    m_meshes.emplace_back(Mesh(vertices, indices, std::move(textures)));
+    m_meshes.emplace_back(Mesh(vertices, indices, material, std::move(textures)));
 }
 
 std::vector<Texture *> AssimpSceneProcessor::process_materials(const aiMaterial *material) {
@@ -285,6 +318,7 @@ TextureType AssimpSceneProcessor::assimp_texture_type_to_engine(aiTextureType ty
         case aiTextureType_SPECULAR: return TextureType::Specular;
         case aiTextureType_HEIGHT: return TextureType::Height;
         case aiTextureType_NORMALS: return TextureType::Normal;
+        case aiTextureType_EMISSIVE: return TextureType::Emissive;
         default: RG_SHOULD_NOT_REACH_HERE("Engine currently doesn't support the aiTextureType: {}",
                                           static_cast<int>(type));
     }

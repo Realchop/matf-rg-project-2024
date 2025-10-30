@@ -1,11 +1,59 @@
 {
   "resources": {
     "models": {
+      "grass": {
+        "path": "grass/grass.obj",
+        "flip_uvs": true,
+        "download": "alas.matf.bg.ac.rs/~mi22069/grass.zip",
+        "zipped_directory": true
+      },
+      "house":
+      {
+        "path": "house/house.obj",
+        "flip_uvs": true,
+        "download": "alas.matf.bg.ac.rs/~mi22069/house.zip",
+        "zipped_directory": true
+      },
+      "pumpkin1":
+      {
+        "path": "pumpkins/1.obj",
+        "flip_uvs": false,
+        "download": "alas.matf.bg.ac.rs/~mi22069/pumpkins.zip",
+        "zipped_directory": true
+      },
+      "pumpkin2":
+      {
+        "path": "pumpkins/2.obj",
+        "flip_uvs": false,
+        "download": "alas.matf.bg.ac.rs/~mi22069/pumpkins.zip",
+        "zipped_directory": true
+      },
+      "pumpkin3":
+      {
+        "path": "pumpkins/3.obj",
+        "flip_uvs": false,
+        "download": "alas.matf.bg.ac.rs/~mi22069/pumpkins.zip",
+        "zipped_directory": true
+      },
+      "pumpkin4":
+      {
+        "path": "pumpkins/4.obj",
+        "flip_uvs": false,
+        "download": "alas.matf.bg.ac.rs/~mi22069/pumpkins.zip",
+        "zipped_directory": true
+      },
+      "pumpkin5":
+      {
+        "path": "pumpkins/5.obj",
+        "flip_uvs": false,
+        "download": "alas.matf.bg.ac.rs/~mi22069/pumpkins.zip",
+        "zipped_directory": true
+      }
     }
   },
   "window": {
-    "height": 600,
-    "title": "Hello, window!",
-    "width": 800
+    "title": ":)",
+    "width": 1920,
+    "height": 1080
   }
 }

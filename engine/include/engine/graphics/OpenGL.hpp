@@ -7,7 +7,6 @@
 #define OPENGL_HPP
 
 #include <cstdint>
-#include <filesystem>
 #include <engine/resources/Shader.hpp>
 
 namespace engine::resources {
@@ -85,7 +84,7 @@ public:
     * @param number_of_channels that the texture has.
     * @returns GL_RED, GL_RGB, GL_RGBA for the number_of_channels=[1,3,4] respectively.
     */
-    static int32_t texture_format(int32_t number_of_channels);
+    static std::pair<int32_t, int32_t> texture_format(int32_t number_of_channels);
 
     /**
     * @brief Initializes the cube Vertex Array Object used for skybox drawing. Caches the vao result.
@@ -118,6 +117,10 @@ public:
     * @returns OpenGL id to the cubemap texture
     */
     static uint32_t load_skybox_textures(const std::filesystem::path &path, bool flip_uvs = false);
+
+    static void enable_blending();
+
+    static void disable_blending();
 
     /**
     * @brief Enables depth testing.

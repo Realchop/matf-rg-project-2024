@@ -9,6 +9,7 @@
 #include <glm/glm.hpp>
 #include <vector>
 #include <engine/resources/Texture.hpp>
+#include <engine/resources/Material.hpp>
 
 namespace engine::resources {
 /**
@@ -44,6 +45,10 @@ public:
     */
     void destroy();
 
+    void draw_instanced(const Shader* shader);
+
+    void make_instanced(glm::vec3 offsets[], int count);
+
 private:
     /**
     * @brief Constructs a Mesh object.
@@ -51,11 +56,19 @@ private:
     * @param indices The indices in the mesh.
     * @param textures The textures in the mesh.
      */
-    Mesh(const std::vector<Vertex> &vertices, const std::vector<uint32_t> &indices,
-         std::vector<Texture *> textures);
+    Mesh(const std::vector<Vertex> &vertices,
+        const std::vector<uint32_t> &indices,
+        const aiMaterial *material,
+        std::vector<Texture *> textures
+        );
 
     uint32_t m_vao{0};
     uint32_t m_num_indices{0};
+
+    uint32_t m_instance_vbo{0};
+    uint32_t m_instance_count{0};
+
+    Material m_material;
     std::vector<Texture *> m_textures;
 };
 } // namespace engine

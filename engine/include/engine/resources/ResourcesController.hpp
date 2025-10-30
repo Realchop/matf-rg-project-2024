@@ -76,6 +76,14 @@ private:
     void initialize() override;
 
     /**
+    * @brief Downloads select resource from the internet using CURL.
+    * @param url The url of the file.
+    * @param destination Where to save the file.
+    * @param zipped_directory Doesn't create a new directory to store zip contents (in case contents extract to a directory)
+    */
+    void download_resource(const std::string& url, const std::filesystem::path& destination, bool zip_directory);
+
+    /**
     * @brief Loads all the models from the "resources/models" directory based on the provided configuration. Called during @ref ResourcesController::initialize.
     */
     void load_models();
