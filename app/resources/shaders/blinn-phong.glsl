@@ -164,7 +164,11 @@ void main()
     FragColor = vec4(final, texColor.a);
 
     if (material.hasEmissiveMap)
-        FragColor += texture(texture_emissive1, TexCoords).rgba;
+    {
+        vec3 emissive_color = texture(texture_emissive1, TexCoords).rgb;
+        float emissive_opacity = texture(texture_emissive1, TexCoords).a;
+        FragColor += vec4(emissive_color, emissive_opacity);
+    }
 
     float brightness = dot(FragColor.rgb, vec3(0.2126, 0.7152, 0.0722));
 
